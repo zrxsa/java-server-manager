@@ -136,11 +136,13 @@ impl ServerConfig {
 
     /// يُعيد مسار ملف الـ config الافتراضي في AppData
     pub fn default_config_path() -> std::path::PathBuf {
-        let dirs = directories::ProjectDirs::from("com", "jsm", "JavaServerManager")
-            .expect("Cannot determine AppData path");
-        let config_dir = dirs.config_dir().to_path_buf();
-        std::fs::create_dir_all(&config_dir).ok();
-        config_dir.join("server_config.toml")
+        if let Some(dirs) = directories::ProjectDirs::from("com", "jsm", "JavaServerManager") {
+            let config_dir = dirs.config_dir().to_path_buf();
+            let _ = std::fs::create_dir_all(&config_dir);
+            config_dir.join("server_config.toml")
+        } else {
+            std::path::PathBuf::from("server_config.toml")
+        }
     }
 }
 
@@ -215,10 +217,12 @@ impl AppConfig {
 
     /// يُعيد مسار ملف AppConfig الرئيسي
     pub fn default_app_config_path() -> std::path::PathBuf {
-        let dirs = directories::ProjectDirs::from("com", "jsm", "JavaServerManager")
-            .expect("Cannot determine AppData path");
-        let config_dir = dirs.config_dir().to_path_buf();
-        std::fs::create_dir_all(&config_dir).ok();
-        config_dir.join("app_config.toml")
+        if let Some(dirs) = directories::ProjectDirs::from("com", "jsm", "JavaServerManager") {
+            let config_dir = dirs.config_dir().to_path_buf();
+            let _ = std::fs::create_dir_all(&config_dir);
+            config_dir.join("app_config.toml")
+        } else {
+            std::path::PathBuf::from("app_config.toml")
+        }
     }
 }

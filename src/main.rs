@@ -12,12 +12,39 @@ mod webhook;
 use tracing_subscriber::EnvFilter;
 use ui::JavaServerManagerApp;
 
+fn show_error_box(title: &str, message: &str) {
+    #[cfg(target_os = "windows")]
+    {
+        use std::ffi::CString;
+        let c_title = CString::new(title).unwrap_or_default();
+        let c_message = CString::new(message).unwrap_or_default();
+        #[link(name = "user32")]
+        extern "system" {
+            fn MessageBoxA(
+                hwnd: *mut std::ffi::c_void,
+                text: *const i8,
+                caption: *const i8,
+                flags: u32,
+            ) -> i32;
+        }
+        unsafe {
+            MessageBoxA(
+                std::ptr::null_mut(),
+                c_message.as_ptr(),
+                c_title.as_ptr(),
+                0x10, // MB_ICONERROR
+            );
+        }
+    }
+}
+
 fn main() {
-    // ─── 0. تسجيل أي panic في ملف crash_log.txt ─────────────────────────────
+    // ─── 0. تسجيل أي panic في ملف crash_log.txt وإظهار صندوق خطأ ─────────────────
     std::panic::set_hook(Box::new(|info| {
         let msg = format!("PANIC: {}", info);
         tracing::error!("{}", msg);
         let _ = std::fs::write("crash_log.txt", &msg);
+        show_error_box("Java Server Manager Error", &msg);
     }));
 
     // ─── 1. إعداد نظام التتبع (Tracing) ────────────────────────────────────
@@ -90,7 +117,7 @@ fn main() {
             let err_msg = format!("eframe run_native failed with all renderers: {:?}", e2);
             tracing::error!("{}", err_msg);
             let _ = std::fs::write("crash_log.txt", &err_msg);
-            eprintln!("{}", err_msg);
+            show_error_box("Java Server Manager Launch Error", &err_msg);
         }
     }
 }
