@@ -2,6 +2,7 @@ use crate::console::{LogEntry, LogFilter, RingBuffer, DEFAULT_BUFFER_CAPACITY};
 
 // ─── حالة العملية ─────────────────────────────────────────────────────────────
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProcessStatus {
     Stopped,
@@ -35,6 +36,7 @@ impl ProcessStatus {
 
 // ─── لقطة الموارد ─────────────────────────────────────────────────────────────
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Default)]
 pub struct ResourceSnapshot {
     pub cpu_percent:    f32,
@@ -101,6 +103,7 @@ pub struct AppState {
     /// نص يُدخَل في stdin السيرفر
     pub console_input: String,
     /// مؤشر إذا كان الـ Watchdog يعمل
+    #[allow(dead_code)]
     pub watchdog_active: bool,
 }
 

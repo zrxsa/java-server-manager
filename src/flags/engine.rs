@@ -31,6 +31,7 @@ impl Default for FlagsEngine {
     }
 }
 
+#[allow(dead_code)]
 impl FlagsEngine {
     // ── API عام ──────────────────────────────────────────────────────────────
 

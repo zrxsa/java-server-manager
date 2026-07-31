@@ -127,6 +127,7 @@ impl ServerConfig {
     }
 
     /// يحفظ الـ config إلى ملف TOML
+    #[allow(dead_code)]
     pub fn save_to_file(&self, path: &std::path::Path) -> anyhow::Result<()> {
         let content = toml::to_string_pretty(self)?;
         std::fs::write(path, content)?;

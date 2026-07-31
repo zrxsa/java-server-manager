@@ -14,6 +14,7 @@ pub struct FlagsPanel {
     /// وسيطة سيرفر جديدة
     new_server_arg: String,
     /// وسيطة JVM إضافية جديدة
+    #[allow(dead_code)]
     new_jvm_arg:    String,
 }
 

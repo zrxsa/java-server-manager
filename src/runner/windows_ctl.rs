@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 /// التحكم في إشارات Windows للعملية الفرعية
 ///
 /// يستخدم FFI مباشر بدلاً من `windows` crate ليتوافق مع GNU/MinGW target.

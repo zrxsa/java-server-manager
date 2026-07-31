@@ -8,6 +8,7 @@ pub struct RingBuffer<T> {
     capacity: usize,
 }
 
+#[allow(dead_code)]
 impl<T: Clone> RingBuffer<T> {
     /// ينشئ buffer جديد بسعة `capacity` سطر
     pub fn new(capacity: usize) -> Self {

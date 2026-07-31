@@ -12,7 +12,14 @@ mod webhook;
 use tracing_subscriber::EnvFilter;
 use ui::JavaServerManagerApp;
 
-fn main() -> eframe::Result<()> {
+fn main() {
+    // ─── 0. تسجيل أي panic في ملف crash_log.txt ─────────────────────────────
+    std::panic::set_hook(Box::new(|info| {
+        let msg = format!("PANIC: {}", info);
+        tracing::error!("{}", msg);
+        let _ = std::fs::write("crash_log.txt", &msg);
+    }));
+
     // ─── 1. إعداد نظام التتبع (Tracing) ────────────────────────────────────
     tracing_subscriber::fmt()
         .with_env_filter(
@@ -33,26 +40,23 @@ fn main() -> eframe::Result<()> {
     }
 
     // ─── 2. إنشاء Tokio Runtime ─────────────────────────────────────────────
-    // eframe يحجز الـ main thread، لذا ننشئ الـ runtime يدوياً
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(4)
         .enable_all()
         .build()
         .expect("Failed to build tokio runtime");
 
-    // ندخل context الـ runtime حتى يمكن لـ Handle::current() أن تعمل
     let _guard = rt.enter();
     let rt_handle = rt.handle().clone();
 
-    // ─── 3. خيارات نافذة eframe ─────────────────────────────────────────────
-    let options = eframe::NativeOptions {
+    // ─── 3. خيارات نافذة eframe الأساسية ─────────────────────────────────────
+    let mut options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Java Server Manager")
             .with_inner_size([1280.0, 820.0])
-            .with_min_inner_size([900.0, 600.0])
-            .with_icon(load_icon()),
+            .with_min_inner_size([900.0, 600.0]),
         follow_system_theme: false,
-        hardware_acceleration: eframe::HardwareAcceleration::Preferred,
+        hardware_acceleration: eframe::HardwareAcceleration::Off,
         wgpu_options: eframe::egui_wgpu::WgpuConfiguration {
             supported_backends: eframe::wgpu::Backends::all(),
             power_preference: eframe::wgpu::PowerPreference::LowPower,
@@ -61,28 +65,32 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
-    // ─── 4. تشغيل التطبيق (يحجز main thread) ───────────────────────────────
+    // ─── 4. تشغيل التطبيق مع نظام المحاولة الاحتياطية (Fallback Renderer) ─────
+    let rt_handle_primary = rt_handle.clone();
     if let Err(e) = eframe::run_native(
         "Java Server Manager",
-        options,
+        options.clone(),
         Box::new(move |cc| {
-            Ok(Box::new(JavaServerManagerApp::new(cc, rt_handle)))
+            Ok(Box::new(JavaServerManagerApp::new(cc, rt_handle_primary)))
         }),
     ) {
-        tracing::error!("eframe run_native error: {:?}", e);
-        eprintln!("eframe run_native error: {:?}", e);
-        return Err(e);
-    }
+        tracing::warn!("Primary renderer (wgpu) failed: {:?}. Trying Glow OpenGL fallback...", e);
+        let _ = std::fs::write("crash_log.txt", format!("Primary wgpu error: {:?}\nTrying Glow...", e));
 
-    Ok(())
-}
+        options.renderer = eframe::Renderer::Glow;
+        options.hardware_acceleration = eframe::HardwareAcceleration::Off;
 
-/// يحمّل أيقونة التطبيق (stub — يمكن استبداله بأيقونة حقيقية)
-fn load_icon() -> egui::IconData {
-    // أيقونة 32×32 شفافة كافتراضي
-    egui::IconData {
-        rgba:   vec![0u8; 32 * 32 * 4],
-        width:  32,
-        height: 32,
+        if let Err(e2) = eframe::run_native(
+            "Java Server Manager",
+            options,
+            Box::new(move |cc| {
+                Ok(Box::new(JavaServerManagerApp::new(cc, rt_handle)))
+            }),
+        ) {
+            let err_msg = format!("eframe run_native failed with all renderers: {:?}", e2);
+            tracing::error!("{}", err_msg);
+            let _ = std::fs::write("crash_log.txt", &err_msg);
+            eprintln!("{}", err_msg);
+        }
     }
 }
