@@ -54,14 +54,17 @@ try {
     Download-File -Url $7zrUrl -OutPath $7zrPath -Label "7zr.exe (7-Zip standalone)"
 } catch {
     Write-Host "⚠️ Could not download 7zr.exe: $_" -ForegroundColor Red
-    # Fallback: إذا كان 7-Zip مثبتاً عبر winget أو مباشرة
-    $7zrPath = (Get-Command "7z" -ErrorAction SilentlyContinue)?.Source
-    if (-not $7zrPath) {
+    # Fallback: إذا كان 7-Zip مثبتاً مسبقاً (PS5.1 compatible)
+    $7zFound = Get-Command "7z" -ErrorAction SilentlyContinue
+    if ($7zFound) {
+        $7zrPath = $7zFound.Source
+    } else {
         Write-Host "❌ No 7-Zip found. Please install 7-Zip manually or re-run with internet access." -ForegroundColor Red
         Remove-Item $tempDir -Recurse -Force -ErrorAction SilentlyContinue
         Exit 1
     }
 }
+
 
 # ─── 3. تنزيل حزمة Mesa Mini (تحتوي opengl32.dll فقط) ──────────────────────────
 $mesaVersion  = "25.1.2"
