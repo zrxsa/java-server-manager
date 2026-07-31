@@ -38,6 +38,29 @@ fn show_error_box(title: &str, message: &str) {
     }
 }
 
+/// تحميل opengl32.dll المحلي (Mesa Software OpenGL) إن وُجد في مجلد التطبيق
+fn load_mesa_if_present() {
+    #[cfg(target_os = "windows")]
+    {
+        use std::path::Path;
+        if Path::new("opengl32.dll").exists() {
+            tracing::info!("Found local opengl32.dll (Mesa Software OpenGL). Pre-loading software GL...");
+            unsafe {
+                use std::os::windows::ffi::OsStrExt;
+                let wide: Vec<u16> = std::ffi::OsStr::new("opengl32.dll")
+                    .encode_wide()
+                    .chain(std::iter::once(0))
+                    .collect();
+                #[link(name = "kernel32")]
+                extern "system" {
+                    fn LoadLibraryW(lpLibFileName: *const u16) -> *mut std::ffi::c_void;
+                }
+                LoadLibraryW(wide.as_ptr());
+            }
+        }
+    }
+}
+
 fn main() {
     // ─── 0. تسجيل أي panic في ملف crash_log.txt وإظهار صندوق خطأ ─────────────────
     std::panic::set_hook(Box::new(|info| {
@@ -58,6 +81,9 @@ fn main() {
 
     tracing::info!("Java Server Manager starting…");
 
+    // تحضير Mesa Software GL إذا كان متاحاً في مجلد التطبيق
+    load_mesa_if_present();
+
     // ─── 2. إنشاء Tokio Runtime ─────────────────────────────────────────────
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(4)
@@ -70,12 +96,10 @@ fn main() {
 
     // ─── 3. مصفوفة المحاولات للتوافق التام مع جميع بيئات Windows Server ────────
     let attempts = vec![
-        // PowerPreference::None يسمح لـ WGPU باختيار المحول البرمجي (WARP CPU Adapter) على سيرفرات ويندوز
+        ("Glow OpenGL Software", "", "", "", eframe::Renderer::Glow, eframe::wgpu::PowerPreference::None, eframe::HardwareAcceleration::Off),
         ("Microsoft WARP (None)", "Microsoft Basic Render Driver", "dx12", "none", eframe::Renderer::Wgpu, eframe::wgpu::PowerPreference::None, eframe::HardwareAcceleration::Off),
         ("DX12 Preferred (None)", "", "dx12", "none", eframe::Renderer::Wgpu, eframe::wgpu::PowerPreference::None, eframe::HardwareAcceleration::Preferred),
         ("WGPU All Backends (None)", "", "dx12,vulkan,gl", "none", eframe::Renderer::Wgpu, eframe::wgpu::PowerPreference::None, eframe::HardwareAcceleration::Off),
-        ("WGPU All Backends (HighPerf)", "", "dx12,vulkan,gl", "high", eframe::Renderer::Wgpu, eframe::wgpu::PowerPreference::HighPerformance, eframe::HardwareAcceleration::Preferred),
-        ("Glow OpenGL Software", "", "", "", eframe::Renderer::Glow, eframe::wgpu::PowerPreference::None, eframe::HardwareAcceleration::Off),
     ];
 
     let mut last_error = String::new();
@@ -141,7 +165,10 @@ fn main() {
     }
 
     // إذا فشلت جميع المحاولات
-    let err_msg = format!("Failed to launch GUI after all rendering attempts:\n{}", last_error);
+    let err_msg = format!(
+        "Failed to launch GUI after all rendering attempts:\n{}\n\nHint: On headless Windows Server, run: powershell ./fix-windows-server.ps1",
+        last_error
+    );
     tracing::error!("{}", err_msg);
     let _ = std::fs::write("crash_log.txt", &err_msg);
     show_error_box("Java Server Manager Launch Error", &err_msg);
