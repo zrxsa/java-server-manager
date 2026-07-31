@@ -70,15 +70,17 @@ fn main() {
 
     // ─── 3. مصفوفة المحاولات للتوافق التام مع جميع بيئات Windows Server ────────
     let attempts = vec![
-        ("Microsoft WARP (DX12 Software)", "Microsoft Basic Render Driver", "dx12", eframe::Renderer::Wgpu, eframe::HardwareAcceleration::Off),
-        ("DX12 Preferred", "", "dx12", eframe::Renderer::Wgpu, eframe::HardwareAcceleration::Preferred),
-        ("WGPU All Backends", "", "dx12,vulkan,gl", eframe::Renderer::Wgpu, eframe::HardwareAcceleration::Off),
-        ("Glow OpenGL Software", "", "", eframe::Renderer::Glow, eframe::HardwareAcceleration::Off),
+        // PowerPreference::None يسمح لـ WGPU باختيار المحول البرمجي (WARP CPU Adapter) على سيرفرات ويندوز
+        ("Microsoft WARP (None)", "Microsoft Basic Render Driver", "dx12", "none", eframe::Renderer::Wgpu, eframe::wgpu::PowerPreference::None, eframe::HardwareAcceleration::Off),
+        ("DX12 Preferred (None)", "", "dx12", "none", eframe::Renderer::Wgpu, eframe::wgpu::PowerPreference::None, eframe::HardwareAcceleration::Preferred),
+        ("WGPU All Backends (None)", "", "dx12,vulkan,gl", "none", eframe::Renderer::Wgpu, eframe::wgpu::PowerPreference::None, eframe::HardwareAcceleration::Off),
+        ("WGPU All Backends (HighPerf)", "", "dx12,vulkan,gl", "high", eframe::Renderer::Wgpu, eframe::wgpu::PowerPreference::HighPerformance, eframe::HardwareAcceleration::Preferred),
+        ("Glow OpenGL Software", "", "", "", eframe::Renderer::Glow, eframe::wgpu::PowerPreference::None, eframe::HardwareAcceleration::Off),
     ];
 
     let mut last_error = String::new();
 
-    for (mode_name, adapter_name, backend, renderer, hw_accel) in attempts {
+    for (mode_name, adapter_name, backend, power_pref_str, renderer, power_pref, hw_accel) in attempts {
         tracing::info!("Attempting rendering mode: {}", mode_name);
 
         if !adapter_name.is_empty() {
@@ -92,7 +94,12 @@ fn main() {
         } else {
             std::env::remove_var("WGPU_BACKEND");
         }
-        std::env::set_var("WGPU_POWER_PREF", "low-power");
+
+        if !power_pref_str.is_empty() {
+            std::env::set_var("WGPU_POWER_PREF", power_pref_str);
+        } else {
+            std::env::remove_var("WGPU_POWER_PREF");
+        }
 
         let options = eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
@@ -104,7 +111,7 @@ fn main() {
             renderer,
             wgpu_options: eframe::egui_wgpu::WgpuConfiguration {
                 supported_backends: eframe::wgpu::Backends::all(),
-                power_preference: eframe::wgpu::PowerPreference::LowPower,
+                power_preference: power_pref,
                 ..Default::default()
             },
             ..Default::default()
