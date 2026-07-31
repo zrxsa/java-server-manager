@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::flags::models::{Flag, FlagCategory, FlagSet, MemoryConfig};
+use crate::flags::models::{Flag, FlagSet, MemoryConfig};
 use crate::flags::presets;
 
 /// المحرك المركزي لإدارة فلاغات JVM

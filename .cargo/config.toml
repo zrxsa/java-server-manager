@@ -1,6 +1,2 @@
 [target.x86_64-pc-windows-msvc]
-linker = "lld-link.exe"
-
-[target.x86_64-pc-windows-gnu]
-linker = "C:\\Users\\zrxsa\\scoop\\apps\\mingw\\current\\bin\\gcc.exe"
-ar     = "C:\\Users\\zrxsa\\scoop\\apps\\mingw\\current\\bin\\ar.exe"
+linker = "C:\\Users\\zrxsa\\scoop\\apps\\llvm\\current\\bin\\lld-link.exe"

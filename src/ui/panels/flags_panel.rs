@@ -1,7 +1,7 @@
 use egui::{Color32, RichText, Ui};
 
 use crate::app::config::ServerConfig;
-use crate::flags::{Flag, FlagCategory, FlagSet};
+use crate::flags::{Flag, FlagCategory};
 use crate::flags::presets;
 
 /// لوحة إدارة الفلاغات — CRUD كامل مع دعم Presets

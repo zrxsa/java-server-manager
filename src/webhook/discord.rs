@@ -6,7 +6,7 @@ use governor::{DefaultDirectRateLimiter, Quota, RateLimiter};
 use parking_lot::Mutex;
 use tokio::sync::mpsc;
 
-use crate::app::{AppMessage, AppState, ResourceSnapshot};
+use crate::app::{AppMessage, AppState};
 use crate::app::config::WebhookConfig;
 use crate::console::LogEntry;
 use crate::webhook::formatter;

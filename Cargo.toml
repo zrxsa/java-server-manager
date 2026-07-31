@@ -12,7 +12,7 @@ path = "src/main.rs"
 [dependencies]
 # GUI
 egui   = "0.28"
-eframe = { version = "0.28", features = ["persistence"] }
+eframe = { version = "0.28", features = ["persistence", "wgpu"] }
 
 # Async runtime
 tokio = { version = "1", features = ["full"] }

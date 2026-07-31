@@ -1,7 +1,7 @@
 use egui::{Color32, RichText, Ui};
 
 use crate::app::AppState;
-use crate::console::{LogEntry, LogLevel, LogSource};
+use crate::console::{LogEntry, LogSource};
 
 /// لوحة الكونسول الحي — عرض سجلات السيرفر مع فلترة وإدخال أوامر
 pub struct ConsolePanel {

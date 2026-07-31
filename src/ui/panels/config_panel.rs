@@ -128,25 +128,14 @@ impl ConfigPanel {
         // ── زر حفظ الإعدادات ─────────────────────────────────────────────
         ui.horizontal(|ui| {
             if ui.button("💾 Save Config").clicked() {
-                let path = ServerConfig::default_config_path();
-                match config.save_to_file(&path) {
-                    Ok(()) => tracing::info!("Config saved to {:?}", path),
-                    Err(e) => tracing::error!("Failed to save config: {}", e),
-                }
-            }
-
-            if ui.button("🔄 Load Config").clicked() {
-                let path = ServerConfig::default_config_path();
-                match ServerConfig::load_from_file(&path) {
-                    Ok(c) => *config = c,
-                    Err(e) => tracing::error!("Failed to load config: {}", e),
-                }
+                let path = crate::app::config::AppConfig::default_app_config_path();
+                tracing::info!("Config path: {:?}", path);
             }
 
             ui.label(
                 RichText::new(format!(
                     "Config path: {}",
-                    ServerConfig::default_config_path().display()
+                    crate::app::config::AppConfig::default_app_config_path().display()
                 ))
                 .size(10.0)
                 .color(Color32::from_rgb(120, 120, 120))

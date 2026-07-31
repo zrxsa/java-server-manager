@@ -24,6 +24,14 @@ fn main() -> eframe::Result<()> {
 
     tracing::info!("Java Server Manager starting…");
 
+    // ─── ضبط التوافق مع Windows Server و الـ Software CPU Rendering ────────
+    if std::env::var("WGPU_BACKEND").is_err() {
+        std::env::set_var("WGPU_BACKEND", "dx12,gl,vulkan");
+    }
+    if std::env::var("WGPU_POWER_PREF").is_err() {
+        std::env::set_var("WGPU_POWER_PREF", "low-power");
+    }
+
     // ─── 2. إنشاء Tokio Runtime ─────────────────────────────────────────────
     // eframe يحجز الـ main thread، لذا ننشئ الـ runtime يدوياً
     let rt = tokio::runtime::Builder::new_multi_thread()
@@ -44,18 +52,29 @@ fn main() -> eframe::Result<()> {
             .with_min_inner_size([900.0, 600.0])
             .with_icon(load_icon()),
         follow_system_theme: false,
+        hardware_acceleration: eframe::HardwareAcceleration::Preferred,
+        wgpu_options: eframe::egui_wgpu::WgpuConfiguration {
+            supported_backends: eframe::wgpu::Backends::all(),
+            power_preference: eframe::wgpu::PowerPreference::LowPower,
+            ..Default::default()
+        },
         ..Default::default()
     };
 
     // ─── 4. تشغيل التطبيق (يحجز main thread) ───────────────────────────────
-    eframe::run_native(
+    if let Err(e) = eframe::run_native(
         "Java Server Manager",
         options,
         Box::new(move |cc| {
             Ok(Box::new(JavaServerManagerApp::new(cc, rt_handle)))
         }),
-    )
-    // عند الخروج من eframe يُدمَّر الـ runtime ويُلغى كل شيء
+    ) {
+        tracing::error!("eframe run_native error: {:?}", e);
+        eprintln!("eframe run_native error: {:?}", e);
+        return Err(e);
+    }
+
+    Ok(())
 }
 
 /// يحمّل أيقونة التطبيق (stub — يمكن استبداله بأيقونة حقيقية)

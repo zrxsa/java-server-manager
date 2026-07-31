@@ -1,7 +1,7 @@
 use egui::{Color32, RichText, Ui};
 
-use crate::app::config::{RestartRule, WatchdogConfig, WebhookConfig};
-use crate::app::{AppState, ResourceSnapshot};
+use crate::app::config::{RestartRule, WatchdogConfig};
+use crate::app::AppState;
 
 /// لوحة Watchdog: مراقبة الموارد + قواعد إعادة التشغيل
 pub struct WatchdogPanel;
