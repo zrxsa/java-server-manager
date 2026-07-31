@@ -1,2 +1,2 @@
-[target.x86_64-pc-windows-msvc]
-linker = "C:\\Users\\zrxsa\\scoop\\apps\\llvm\\current\\bin\\lld-link.exe"
+# .cargo/config.toml
+# Default Windows MSVC linker configuration
