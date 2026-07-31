@@ -1,8 +1,6 @@
 # .cargo/config.toml
-# Optimized for Intel Xeon Platinum 8280 (Cascade Lake) — 28 Cores / AVX-512
 
 [build]
-# استغلال كل 28 نواة في التجميع المتوازي
 jobs = 28
 
 [target.x86_64-pc-windows-msvc]
