@@ -58,9 +58,9 @@ fn main() {
 
     tracing::info!("Java Server Manager starting…");
 
-    // ─── ضبط التوافق مع Windows Server و الـ Software CPU Rendering ────────
+    // ─── ضبط التوافق مع Windows Server و الـ Software CPU WARP Rasterizer ──────
     if std::env::var("WGPU_BACKEND").is_err() {
-        std::env::set_var("WGPU_BACKEND", "dx12,gl,vulkan");
+        std::env::set_var("WGPU_BACKEND", "dx12,dx11,vulkan,gl");
     }
     if std::env::var("WGPU_POWER_PREF").is_err() {
         std::env::set_var("WGPU_POWER_PREF", "low-power");
@@ -76,14 +76,15 @@ fn main() {
     let _guard = rt.enter();
     let rt_handle = rt.handle().clone();
 
-    // ─── 3. خيارات نافذة eframe الأساسية ─────────────────────────────────────
-    let mut options = eframe::NativeOptions {
+    // ─── 3. خيارات نافذة eframe ──────────────────────────────────────────────
+    let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Java Server Manager")
             .with_inner_size([1280.0, 820.0])
             .with_min_inner_size([900.0, 600.0]),
         follow_system_theme: false,
-        hardware_acceleration: eframe::HardwareAcceleration::Off,
+        hardware_acceleration: eframe::HardwareAcceleration::Preferred,
+        renderer: eframe::Renderer::Wgpu,
         wgpu_options: eframe::egui_wgpu::WgpuConfiguration {
             supported_backends: eframe::wgpu::Backends::all(),
             power_preference: eframe::wgpu::PowerPreference::LowPower,
@@ -92,32 +93,17 @@ fn main() {
         ..Default::default()
     };
 
-    // ─── 4. تشغيل التطبيق مع نظام المحاولة الاحتياطية (Fallback Renderer) ─────
-    let rt_handle_primary = rt_handle.clone();
+    // ─── 4. تشغيل التطبيق عبر WGPU + Microsoft WARP CPU Fallback ──────────────
     if let Err(e) = eframe::run_native(
         "Java Server Manager",
-        options.clone(),
+        options,
         Box::new(move |cc| {
-            Ok(Box::new(JavaServerManagerApp::new(cc, rt_handle_primary)))
+            Ok(Box::new(JavaServerManagerApp::new(cc, rt_handle)))
         }),
     ) {
-        tracing::warn!("Primary renderer (wgpu) failed: {:?}. Trying Glow OpenGL fallback...", e);
-        let _ = std::fs::write("crash_log.txt", format!("Primary wgpu error: {:?}\nTrying Glow...", e));
-
-        options.renderer = eframe::Renderer::Glow;
-        options.hardware_acceleration = eframe::HardwareAcceleration::Off;
-
-        if let Err(e2) = eframe::run_native(
-            "Java Server Manager",
-            options,
-            Box::new(move |cc| {
-                Ok(Box::new(JavaServerManagerApp::new(cc, rt_handle)))
-            }),
-        ) {
-            let err_msg = format!("eframe run_native failed with all renderers: {:?}", e2);
-            tracing::error!("{}", err_msg);
-            let _ = std::fs::write("crash_log.txt", &err_msg);
-            show_error_box("Java Server Manager Launch Error", &err_msg);
-        }
+        let err_msg = format!("eframe run_native failed: {:?}", e);
+        tracing::error!("{}", err_msg);
+        let _ = std::fs::write("crash_log.txt", &err_msg);
+        show_error_box("Java Server Manager Launch Error", &err_msg);
     }
 }
